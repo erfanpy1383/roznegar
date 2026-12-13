@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>روزنگار — برنامه مدیریت تسک‌های روزانه</title>
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="روزنگار من">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      background: radial-gradient(circle at top right, #e0e7ff 0%, #f1f5f9 45%, #ede9fe 100%);
+      min-height: 100vh;
+      margin: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+      animation: fadeSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes floatOrb {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(14px, -10px) scale(1.08); }
+      66% { transform: translate(-10px, 8px) scale(0.95); }
+    }
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes ringPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { transform: scale(1.07); box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+    }
+    @keyframes popCheck {
+      0% { transform: scale(0.75); }
+      55% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+    @keyframes bellSwing {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(14deg); }
+      30% { transform: rotate(-12deg); }
+      45% { transform: rotate(8deg); }
+      60% { transform: rotate(-5deg); }
+      75% { transform: rotate(0deg); }
+    }
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(-2deg); }
+      50% { transform: scale(1.16) rotate(3deg); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes shimmerBar {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .hero-gradient {
+      background: linear-gradient(125deg, #4338ca, #6366f1, #7c3aed, #4f46e5);
+      background-size: 260% 260%;
+      animation: gradientFlow 10s ease infinite;
+    }
+    .orb-1 {
+      animation: floatOrb 9s ease-in-out infinite;
+    }
+    .orb-2 {
+      animation: floatOrb 12s ease-in-out infinite reverse;
+    }
+    .alarm-pulse {
+      animation: ringPulse 1.3s infinite ease-in-out;
+    }
+    .bell-swing {
+      animation: bellSwing 3.2s ease-in-out infinite;
+      transform-origin: top center;
+    }
+    .flame-flicker {
+      animation: flameFlicker 1.8s ease-in-out infinite;
+    }
+    .float-slow {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+    .pop-check {
+      animation: popCheck 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .shimmer-progress {
+      background-image: linear-gradient(90deg, #6366f1 0%, #8b5cf6 35%, #10b981 70%, #6366f1 100%);
+      background-size: 220% 100%;
+      animation: shimmerBar 3.5s linear infinite;
+    }
+    .card-enter {
+      animation: fadeSlideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    @keyframes sparkleFloat {
+      0%, 100% { transform: translateY(0) scale(0.8); opacity: 0.35; }
+      50% { transform: translateY(-10px) scale(1.25); opacity: 0.95; }
+    }
+    @keyframes radarWave {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-4px) scale(1.1); }
+    }
+    .sparkle-dot {
+      animation: sparkleFloat 3.6s ease-in-out infinite;
+    }
+    .radar-ring {
+      animation: radarWave 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    .nav-active-icon {
+      animation: iconBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    /* Dark Mode Theme */
+    body.dark-mode {
+      background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+      color: #f1f5f9;
+    }
+    body.dark-mode .app-shell {
+      background-color: #0f172a;
+      border-color: #1e293b;
+    }
+    body.dark-mode .surface-card,
+    body.dark-mode .bg-white {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+      color: #f1f5f9;
+    }
+    body.dark-mode .bg-slate-50,
+    body.dark-mode .bg-slate-50\/70 {
+      background-color: #0f172a !important;
+    }
+    body.dark-mode .bg-slate-100 {
+      background-color: #334155 !important;
+    }
+    body.dark-mode .text-slate-800,
+    body.dark-mode .text-slate-700 {
+      color: #f1f5f9 !important;
+    }
+    body.dark-mode .text-slate-600,
+    body.dark-mode .text-slate-500 {
+      color: #cbd5e1 !important;
+    }
+    body.dark-mode .border-slate-200,
+    body.dark-mode .border-slate-100 {
+      border-color: #334155 !important;
+    }
+    body.dark-mode input[type="text"],
+    body.dark-mode input[type="date"],
+    body.dark-mode input[type="time"] {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode nav {
+      background-color: rgba(15, 23, 42, 0.94) !important;
+      border-color: #1e293b !important;
+    }
+    input[type="time"], input[type="date"] {
+      direction: ltr;
+      text-align: center;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased flex justify-center">
+
+  <!-- App Shell (Mobile-First Container) -->
+  <div class="app-shell w-full max-w-md min-h-screen bg-slate-50 shadow-2xl flex flex-col relative overflow-x-hidden sm:my-4 sm:min-h-[calc(100vh-2rem)] sm:rounded-[2rem] sm:border sm:border-slate-200 transition-colors duration-300">
+
+    <!-- Top Header -->
+    <header class="hero-gradient text-white px-5 pt-4 pb-5 rounded-b-[2.2rem] shadow-xl shrink-0 relative overflow-hidden">
+      <!-- Animated Floating Orbs & Sparkles -->
+      <div class="orb-1 pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-fuchsia-400/30 blur-2xl"></div>
+      <div class="orb-2 pointer-events-none absolute -bottom-14 -right-8 w-44 h-44 rounded-full bg-cyan-300/25 blur-2xl"></div>
+      <span class="sparkle-dot pointer-events-none absolute top-6 left-1/3 w-1.5 h-1.5 rounded-full bg-amber-200"></span>
+      <span class="sparkle-dot pointer-events-none absolute top-14 right-1/4 w-2 h-2 rounded-full bg-cyan-200" style="animation-delay: 1.1s"></span>
+      <span class="sparkle-dot pointer-events-none absolute bottom-10 left-1/4 w-1.5 h-1.5 rounded-full bg-pink-200" style="animation-delay: 2.1s"></span>
+
+      <div class="relative z-10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-2xl glass-pill flex items-center justify-center shadow-inner">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-200"></i>
+          </span>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight leading-tight">روزنگار من</h1>
+            <p id="header-greeting" class="text-[11px] text-indigo-100 font-medium">روز خوبی داشته باشید</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-theme-toggle" type="button" title="تغییر تم شب و روز"
+            class="w-8 h-8 rounded-xl glass-pill hover:bg-white/25 active:scale-95 transition flex items-center justify-center">
+            <i id="theme-icon" data-lucide="moon" class="w-4 h-4 text-amber-200"></i>
+          </button>
+          <button id="btn-install-app" type="button" title="نصب روی گوشی"
+            class="px-2.5 py-1.5 rounded-xl bg-emerald-400/25 hover:bg-emerald-400/40 active:scale-95 border border-emerald-200/40 transition text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>نصب</span>
+          </button>
+          <button id="btn-test-alarm" type="button" title="تست هشدار ۱۰ دقیقه قبل"
+            class="px-2.5 py-1.5 rounded-xl glass-pill hover:bg-white/25 active:scale-95 transition text-xs font-medium flex items-center gap-1">
+            <i data-lucide="alarm-clock" class="w-3.5 h-3.5 bell-swing"></i>
+            <span>هشدار</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Prominent Animated Analog + Digital Clock Centerpiece -->
+      <div class="relative z-10 mt-3.5 glass-pill rounded-3xl p-3.5 flex items-center justify-between gap-3 shadow-lg">
+        <div class="flex items-center gap-3">
+          <!-- Detailed Animated Analog Clock SVG -->
+          <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+            <svg class="w-16 h-16 drop-shadow" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="29" fill="rgba(15,23,42,0.22)" stroke="rgba(255,255,255,0.25)" stroke-width="2"></circle>
+              <!-- 12 Hour Markers -->
+              <g stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-linecap="round">
+                <line x1="32" y1="7" x2="32" y2="10"/>
+                <line x1="32" y1="54" x2="32" y2="57"/>
+                <line x1="7" y1="32" x2="10" y2="32"/>
+                <line x1="54" y1="32" x2="57" y2="32"/>
+                <line x1="44.5" y1="10.4" x2="43" y2="13"/>
+                <line x1="53.6" y1="19.5" x2="51" y2="21"/>
+                <line x1="53.6" y1="44.5" x2="51" y2="43"/>
+                <line x1="44.5" y1="53.6" x2="43" y2="51"/>
+                <line x1="19.5" y1="53.6" x2="21" y2="51"/>
+                <line x1="10.4" y1="44.5" x2="13" y2="43"/>
+                <line x1="10.4" y1="19.5" x2="13" y2="21"/>
+                <line x1="19.5" y1="10.4" x2="21" y2="13"/>
+              </g>
+              <!-- Sweeping Seconds Progress Ring -->
+              <circle id="clock-sec-ring" class="progress-ring-circle" cx="32" cy="32" r="29" fill="none" stroke="#fde68a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="182.21" stroke-dashoffset="182.21"></circle>
+              <!-- Hands -->
+              <line id="clock-hand-hour" x1="32" y1="32" x2="32" y2="18" stroke="#ffffff" stroke-width="3" stroke-linecap="round"></line>
+              <line id="clock-hand-min" x1="32" y1="32" x2="32" y2="13" stroke="#c7d2fe" stroke-width="2.2" stroke-linecap="round"></line>
+              <line id="clock-hand-sec" x1="32" y1="36" x2="32" y2="11" stroke="#fbbf24" stroke-width="1.3" stroke-linecap="round"></line>
+              <circle cx="32" cy="32" r="2.8" fill="#fbbf24" stroke="#ffffff" stroke-width="1"></circle>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span>
+              <span id="header-date-fa" class="text-[11px] text-indigo-100 font-medium"></span>
+            </div>
+            <p id="live-clock-time" dir="ltr" class="text-2xl font-extrabold tracking-widest text-white mt-0.5 tabular-nums drop-shadow-sm">۰۰:۰۰:۰۰</p>
+          </div>
+        </div>
+
+        <!-- Circular Today Progress + Streak -->
+        <div class="flex flex-col items-center shrink-0 pl-1">
+          <div class="relative w-12 h-12 flex items-center justify-center">
+            <svg class="w-12 h-12" viewBox="0 0 44 44">
+              <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="3.8"></circle>
+              <circle id="header-progress-ring" class="progress-ring-circle" cx="22" cy="22" r="18" fill="none" stroke="#6ee7b7" stroke-width="3.8" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+            </svg>
+            <strong id="header-today-pct" class="absolute text-[11px] font-extrabold text-white">۰٪</strong>
+          </div>
+          <div class="flex items-center gap-2 mt-1 text-[10px] text-indigo-100">
+            <span id="header-today-count">۰ از ۰</span>
+            <span class="flex items-center gap-0.5 text-amber-200 font-bold">
+              <i data-lucide="flame" class="w-3 h-3 flame-flicker"></i>
+              <span id="header-streak">۰</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-24 no-scrollbar">
+
+      <!-- ==================== TAB 1: ثبت تسک ==================== -->
+      <section id="panel-add" class="tab-panel active">
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i>
+              ثبت تسک جدید
+            </h2>
+            <span class="text-[11px] bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full font-semibold">تب ۱</span>
+          </div>
+
+          <form id="task-form" class="space-y-4">
+            <!-- Title -->
+            <div>
+              <label for="task-title" class="block text-xs font-semibold text-slate-600 mb-1.5">عنوان تسک</label>
+              <input id="task-title" type="text" required placeholder="مثلاً: مطالعه فصل ۳ کتاب یا جلسه تیم"
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
+            </div>
+
+            <!-- Date (Custom Persian Picker) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-slate-600">تاریخ انجام</span>
+                <span id="task-date-preview" class="text-[11px] font-medium text-indigo-600"></span>
+              </div>
+              <input id="task-date" type="hidden" required>
+              <button id="btn-open-date-picker" type="button"
+                class="w-full rounded-2xl border border-slate-200 bg-slate-50 hover:border-indigo-400 active:scale-[0.99] px-4 py-3 text-sm font-bold text-slate-700 flex items-center justify-between transition">
+                <span id="btn-date-display" class="flex items-center gap-2">
+                  <i data-lucide="calendar" class="w-4 h-4 text-indigo-600"></i>
+                  <span id="task-date-btn-text">انتخاب تاریخ</span>
+                </span>
+                <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-lg">تغییر</span>
+              </button>
+            </div>
+
+            <!-- Start & End Time (Custom Animated Persian Clock Picker) -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <span class="block text-xs font-semibold text-slate-600 mb-1.5">زمان شروع</span>
+                <input id="task-start" type="hidden" required>
+                <button id="btn-open-start-time" type="button"
+                  class="w-full rounded-2xl border border-slate-200 bg-slate-50 hover:border-indigo-400 active:scale-[0.98] px-3.5 py-3 text-sm font-extrabold text-slate-700 flex items-center justify-between transition">
+                  <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+                  <span id="task-start-display" dir="ltr" class="tracking-wider">۱۰:۰۰</span>
+                </button>
+              </div>
+              <div>
+                <span class="block text-xs font-semibold text-slate-600 mb-1.5">زمان پایان</span>
+                <input id="task-end" type="hidden" required>
+                <button id="btn-open-end-time" type="button"
+                  class="w-full rounded-2xl border border-slate-200 bg-slate-50 hover:border-indigo-400 active:scale-[0.98] px-3.5 py-3 text-sm font-extrabold text-slate-700 flex items-center justify-between transition">
+                  <i data-lucide="clock" class="w-4 h-4 text-violet-600"></i>
+                  <span id="task-end-display" dir="ltr" class="tracking-wider">۱۱:۰۰</span>
+                </button>
+              </div>
+            </div>
+            <p id="time-error" class="hidden text-xs text-rose-600 font-medium"></p>
+
+            <!-- Categories -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-xs font-semibold text-slate-600">دسته‌بندی</label>
+                <button id="btn-toggle-custom-cat" type="button" class="text-[11px] text-indigo-600 font-semibold hover:underline flex items-center gap-0.5">
+                  <i data-lucide="plus" class="w-3 h-3"></i>
+                  دسته جدید
+                </button>
+              </div>
+              <div id="category-chips" class="flex flex-wrap gap-2"></div>
+
+              <!-- Add Custom Category Inline Box -->
+              <div id="custom-cat-box" class="hidden mt-2.5 flex gap-2">
+                <input id="custom-cat-input" type="text" placeholder="نام دسته‌بندی جدید..."
+                  class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:bg-white focus:border-indigo-500 outline-none">
+                <button id="btn-add-custom-cat" type="button"
+                  class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">
+                  افزودن
+                </button>
+              </div>
+            </div>
+
+            <!-- Auto 10-Min Alarm Card -->
+            <div class="rounded-2xl bg-amber-50/90 border border-amber-200/80 p-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="alarm-clock" class="w-5 h-5 bell-swing"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-amber-950">کوک خودکار هشدار ۱۰ دقیقه قبل</p>
+                    <p id="alarm-preview-text" class="text-[11px] text-amber-800 mt-0.5"></p>
+                  </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input id="task-alarm-toggle" type="checkbox" checked class="sr-only peer">
+                  <div class="w-10 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 transition after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-4"></div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit"
+              class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-indigo-200/80 transition flex items-center justify-center gap-2">
+              <i data-lucide="check" class="w-4 h-4"></i>
+              ثبت تسک و تنظیم یادآور
+            </button>
+          </form>
+        </div>
+
+        <!-- Last Created Alarm Action Card -->
+        <div id="last-alarm-card" class="hidden mt-4 bg-white rounded-3xl p-4 shadow-sm border border-emerald-200">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2 text-emerald-700">
+              <i data-lucide="bell-ring" class="w-4 h-4 shrink-0"></i>
+              <span class="text-xs font-bold">تسک ثبت شد! تنظیم هشدار در گوشی:</span>
+            </div>
+            <button id="btn-close-alarm-card" type="button" class="text-slate-400 hover:text-slate-600">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="last-alarm-desc" class="text-xs text-slate-600 mt-1.5 leading-relaxed"></p>
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <a id="btn-android-alarm" href="#"
+              class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold text-center flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="alarm-clock" class="w-3.5 h-3.5"></i>
+              کوک ساعت اندروید
+            </a>
+            <button id="btn-download-ics" type="button"
+              class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+              افزودن به تقویم (iOS/اندروید)
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-2 leading-relaxed">
+            هشدار درون‌برنامه‌ای به صورت خودکار فعال شد. برای ثبت مستقیم در برنامه ساعت (Clock) گوشی، روی دکمه بالا بزنید.
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: چک‌لیست روزانه ==================== -->
+      <section id="panel-checklist" class="tab-panel">
+        <!-- Day Navigator -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 mb-3.5">
+          <div class="flex items-center justify-between mb-3">
+            <button id="btn-prev-day" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <div class="text-center">
+              <h2 id="checklist-date-title" class="text-sm font-bold text-slate-800"></h2>
+              <button id="btn-goto-today" type="button" class="text-[11px] text-indigo-600 font-semibold hover:underline">بازگشت به امروز</button>
+            </div>
+            <button id="btn-next-day" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- 7-Day Horizontal Strip -->
+          <div id="day-strip" class="grid grid-cols-7 gap-1.5"></div>
+
+          <!-- Progress Bar for Selected Day -->
+          <div class="mt-3.5 pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="text-slate-500 font-medium">وضعیت انجام کارهای این روز</span>
+              <span id="checklist-progress-label" class="font-bold text-indigo-600">۰٪ (۰ از ۰)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="checklist-progress-bar" class="h-full shimmer-progress rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="checklist-cat-filters" class="flex gap-1.5 overflow-x-auto pb-2 mb-2 no-scrollbar"></div>
+
+        <!-- Tasks List -->
+        <div id="checklist-items" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== TAB 3: باکس‌های روزانه ==================== -->
+      <section id="panel-boxes" class="tab-panel">
+        <div class="flex items-center justify-between mb-3.5">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">باکس کارهای هر روز</h2>
+            <p class="text-xs text-slate-500">درصد تکمیل و لیست کارها در باکس جداگانه</p>
+          </div>
+          <div class="flex bg-white p-1 rounded-xl border border-slate-200 text-xs">
+            <button id="btn-box-range-7" type="button" class="px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white transition">۷ روز</button>
+            <button id="btn-box-range-all" type="button" class="px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">همه</button>
+          </div>
+        </div>
+
+        <div id="daily-boxes-grid" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 4: نمودار پیشرفت و استمرار ==================== -->
+      <section id="panel-stats" class="tab-panel">
+        <div class="flex items-center justify-between mb-3.5">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">نمودار پیشرفت و استمرار</h2>
+            <p class="text-xs text-slate-500">تحلیل عملکرد و تداوم روزانه شما</p>
+          </div>
+          <div class="flex bg-white p-1 rounded-xl border border-slate-200 text-xs">
+            <button id="btn-chart-7" type="button" class="px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white transition">۷ روزه</button>
+            <button id="btn-chart-14" type="button" class="px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">۱۴ روزه</button>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+            <div class="flex items-center gap-2 text-amber-600 mb-1">
+              <i data-lucide="flame" class="w-4 h-4"></i>
+              <span class="text-xs font-semibold">استمرار فعلی</span>
+            </div>
+            <p id="stat-current-streak" class="text-xl font-extrabold text-slate-800">۰ روز</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">روزهای متوالی با انجام تسک</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+            <div class="flex items-center gap-2 text-indigo-600 mb-1">
+              <i data-lucide="trophy" class="w-4 h-4"></i>
+              <span class="text-xs font-semibold">بهترین استمرار</span>
+            </div>
+            <p id="stat-best-streak" class="text-xl font-extrabold text-slate-800">۰ روز</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">رکورد بیشترین تداوم شما</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+            <div class="flex items-center gap-2 text-emerald-600 mb-1">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+              <span class="text-xs font-semibold">میانگین پیشرفت</span>
+            </div>
+            <p id="stat-avg-rate" class="text-xl font-extrabold text-slate-800">۰٪</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">در بازه انتخابی</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+            <div class="flex items-center gap-2 text-violet-600 mb-1">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span class="text-xs font-semibold">تسک‌های تکمیل‌شده</span>
+            </div>
+            <p id="stat-total-done" class="text-xl font-extrabold text-slate-800">۰</p>
+            <p id="stat-total-sub" class="text-[10px] text-slate-400 mt-0.5">از کل ۰ تسک</p>
+          </div>
+        </div>
+
+        <!-- Progress Bar/Line Chart -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 mb-4">
+          <h3 class="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
+            درصد تکمیل روزانه
+          </h3>
+          <div class="relative h-56 w-full">
+            <canvas id="progressChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Consistency Heatmap (28 Days) -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 mb-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-600"></i>
+              نقشه استمرار ۲۸ روز اخیر
+            </h3>
+            <div class="flex items-center gap-1 text-[10px] text-slate-400">
+              <span>کم</span>
+              <span class="w-2.5 h-2.5 rounded bg-slate-100"></span>
+              <span class="w-2.5 h-2.5 rounded bg-emerald-200"></span>
+              <span class="w-2.5 h-2.5 rounded bg-emerald-400"></span>
+              <span class="w-2.5 h-2.5 rounded bg-emerald-600"></span>
+              <span>۱۰۰٪</span>
+            </div>
+          </div>
+          <div id="heatmap-grid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <!-- Category Breakdown Chart -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100">
+          <h3 class="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-violet-600"></i>
+            توزیع تسک‌ها بر اساس دسته‌بندی
+          </h3>
+          <div class="relative h-52 w-full">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (4 Tabs) -->
+    <nav class="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-2 flex items-center justify-around z-30 sm:rounded-b-[2rem]">
+      <button type="button" data-tab="add" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-indigo-600 bg-indigo-50 transition">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">ثبت تسک</span>
+      </button>
+      <button type="button" data-tab="checklist" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-slate-500 hover:text-slate-800 transition">
+        <i data-lucide="list-checks" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">چک‌لیست</span>
+      </button>
+      <button type="button" data-tab="boxes" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-slate-500 hover:text-slate-800 transition">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">باکس روزها</span>
+      </button>
+      <button type="button" data-tab="stats" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-slate-500 hover:text-slate-800 transition">
+        <i data-lucide="line-chart" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">پیشرفت</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2 max-w-[90vw]">
+      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+      <span id="toast-msg"></span>
+    </div>
+
+    <!-- In-App 10-Minute Reminder Alarm Modal -->
+    <div id="alarm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl border border-amber-200">
+        <div class="relative w-20 h-20 mx-auto flex items-center justify-center mb-3">
+          <span class="radar-ring absolute inset-0 rounded-full bg-amber-300/50"></span>
+          <span class="radar-ring absolute inset-0 rounded-full bg-amber-300/40" style="animation-delay: 0.55s"></span>
+          <div class="relative w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center alarm-pulse">
+            <i data-lucide="alarm-clock" class="w-8 h-8 bell-swing"></i>
+          </div>
+        </div>
+        <span class="inline-block text-[11px] font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full mb-2">یادآور ۱۰ دقیقه قبل از شروع</span>
+        <h3 id="alarm-modal-title" class="text-base font-extrabold text-slate-800 mb-1"></h3>
+        <p id="alarm-modal-time" class="text-xs text-slate-500 mb-5"></p>
+        <button id="btn-dismiss-alarm" type="button"
+          class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">
+          متوجه شدم (توقف هشدار)
+        </button>
+      </div>
+    </div>
+
+    <!-- Install on Phone Modal -->
+    <div id="install-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl p-5 max-w-xs w-full text-right shadow-2xl border border-indigo-100">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="smartphone" class="w-4 h-4 text-indigo-600"></i>
+            نصب برنامه روی گوشی
+          </h3>
+          <button id="btn-close-install" type="button" class="text-slate-400 hover:text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+          <div class="bg-slate-50 rounded-2xl p-3">
+            <p class="font-bold text-slate-800 mb-1">اندروید (Chrome):</p>
+            <p>منوی سه‌نقطه بالا را بزنید و گزینه <strong>Add to Home screen</strong> یا <strong>نصب برنامه</strong> را انتخاب کنید.</p>
+          </div>
+          <div class="bg-slate-50 rounded-2xl p-3">
+            <p class="font-bold text-slate-800 mb-1">آیفون (Safari):</p>
+            <p>دکمه <strong>Share</strong> در پایین صفحه را بزنید و گزینه <strong>Add to Home Screen</strong> را انتخاب کنید.</p>
+          </div>
+        </div>
+        <button id="btn-native-install-trigger" type="button"
+          class="hidden mt-3 w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+          نصب مستقیم همین الان
+        </button>
+        <button id="btn-ok-install" type="button"
+          class="mt-3 w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+          متوجه شدم
+        </button>
+      </div>
+    </div>
+
+    <!-- Custom Animated Persian Clock Time Picker Modal -->
+    <div id="time-picker-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="surface-card bg-white rounded-[2rem] w-full max-w-xs overflow-hidden shadow-2xl border border-indigo-100 card-enter">
+        <!-- Top Gradient Display -->
+        <div class="hero-gradient text-white p-5 text-center relative overflow-hidden">
+          <p id="tp-title" class="text-xs font-semibold text-indigo-100 mb-2">انتخاب زمان شروع</p>
+          <div dir="ltr" class="flex items-center justify-center gap-2 text-4xl font-extrabold tracking-widest">
+            <button id="tp-mode-hour" type="button" class="px-3 py-1.5 rounded-2xl bg-white/25 transition">۱۰</button>
+            <span class="opacity-70 animate-pulse">:</span>
+            <button id="tp-mode-min" type="button" class="px-3 py-1.5 rounded-2xl bg-white/10 hover:bg-white/20 transition">۰۰</button>
+          </div>
+          <!-- AM / PM (قبل از ظهر / بعد از ظهر) 24h switcher -->
+          <div class="mt-3 inline-flex bg-white/15 p-1 rounded-xl text-[11px] font-bold">
+            <button id="tp-period-am" type="button" class="px-3 py-1 rounded-lg bg-white text-indigo-700 transition">۰۰ تا ۱۱ (صبح)</button>
+            <button id="tp-period-pm" type="button" class="px-3 py-1 rounded-lg text-indigo-100 hover:text-white transition">۱۲ تا ۲۳ (عصر/شب)</button>
+          </div>
+        </div>
+
+        <!-- Interactive Analog Dial -->
+        <div class="p-5 flex flex-col items-center">
+          <div id="tp-dial" class="relative w-56 h-56 rounded-full bg-indigo-50/80 border border-indigo-100 shadow-inner flex items-center justify-center select-none">
+            <!-- Animated Hand SVG -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 224 224">
+              <line id="tp-hand" x1="112" y1="112" x2="112" y2="34" stroke="#4f46e5" stroke-width="3" stroke-linecap="round" style="transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: 112px 112px;"></line>
+              <circle cx="112" cy="112" r="5" fill="#4f46e5"></circle>
+            </svg>
+            <!-- Numbers container populated by JS -->
+            <div id="tp-numbers" class="absolute inset-0"></div>
+          </div>
+
+          <!-- Fine-tune +/- 1 minute or quick presets -->
+          <div class="w-full flex items-center justify-between gap-2 mt-4">
+            <button id="tp-btn-now" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              ساعت الان
+            </button>
+            <div class="flex items-center gap-1.5">
+              <button id="tp-min-minus" type="button" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-sm hover:bg-indigo-100 transition">-</button>
+              <span class="text-[11px] text-slate-500 font-semibold px-1">دقیقه</span>
+              <button id="tp-min-plus" type="button" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-sm hover:bg-indigo-100 transition">+</button>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="grid grid-cols-2 gap-2.5 w-full mt-4">
+            <button id="tp-cancel" type="button" class="py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              انصراف
+            </button>
+            <button id="tp-confirm" type="button" class="py-2.5 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-md transition">
+              تایید زمان
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Persian Shamsi Date Picker Modal -->
+    <div id="date-picker-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="surface-card bg-white rounded-[2rem] w-full max-w-xs overflow-hidden shadow-2xl border border-indigo-100 card-enter">
+        <div class="hero-gradient text-white p-4 flex items-center justify-between">
+          <button id="dp-prev-month" type="button" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+          <div class="text-center">
+            <p class="text-[10px] text-indigo-100">انتخاب تاریخ شمسی</p>
+            <h3 id="dp-month-title" class="text-sm font-extrabold mt-0.5"></h3>
+          </div>
+          <button id="dp-next-month" type="button" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="p-4">
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400 mb-2">
+            <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
+          </div>
+          <div id="dp-days-grid" class="grid grid-cols-7 gap-1"></div>
+          <div class="grid grid-cols-2 gap-2 mt-4">
+            <button id="dp-today" type="button" class="py-2.5 rounded-2xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition">
+              امروز
+            </button>
+            <button id="dp-cancel" type="button" class="py-2.5 rounded-2xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">
+              بستن
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'rooznegar_tasks_v2';
+      const CAT_STORAGE_KEY = 'rooznegar_cats_v1';
+
+      const DEFAULT_CATEGORIES = [
+        { id: 'work', name: 'کار', color: '#4f46e5', bg: '#eef2ff', text: '#3730a3' },
+        { id: 'study', name: 'مطالعه', color: '#0ea5e9', bg: '#f0f9ff', text: '#0369a1' },
+        { id: 'sport', name: 'ورزش', color: '#10b981', bg: '#ecfdf5', text: '#047857' },
+        { id: 'personal', name: 'شخصی', color: '#f59e0b', bg: '#fffbeb', text: '#b45309' },
+        { id: 'shop', name: 'خرید', color: '#ec4899', bg: '#fdf2f8', text: '#be185d' },
+      ];
+
+      const EXTRA_PALETTE = [
+        { color: '#8b5cf6', bg: '#f5f3ff', text: '#6d28d9' },
+        { color: '#14b8a6', bg: '#f0fdfa', text: '#0f766e' },
+        { color: '#f43f5e', bg: '#fff1f2', text: '#be123c' },
+      ];
+
+      // Helpers for Dates & Persian digits
+      function toFaDigits(str) {
+        return String(str).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+      }
+
+      function formatISODate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseISODate(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(iso, delta) {
+        const dt = parseISODate(iso);
+        dt.setDate(dt.getDate() + delta);
+        return formatISODate(dt);
+      }
+
+      function formatShamsiFull(iso) {
+        try {
+          const dt = parseISODate(iso);
+          return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          }).format(dt);
+        } catch (e) {
+          return iso;
+        }
+      }
+
+      function formatShamsiShort(iso) {
+        try {
+          const dt = parseISODate(iso);
+          return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+            day: 'numeric',
+            month: 'short'
+          }).format(dt);
+        } catch (e) {
+          return iso.slice(5);
+        }
+      }
+
+      function formatShamsiWeekdayShort(iso) {
+        try {
+          const dt = parseISODate(iso);
+          const full = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'short' }).format(dt);
+          return full;
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function formatShamsiDayNum(iso) {
+        try {
+          const dt = parseISODate(iso);
+          return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { day: 'numeric' }).format(dt);
+        } catch (e) {
+          return iso.slice(8);
+        }
+      }
+
+      function computeAlarmTime(startTimeStr) {
+        if (!startTimeStr || !startTimeStr.includes(':')) return { hour: 8, minute: 50, formatted: '08:50' };
+        let [h, m] = startTimeStr.split(':').map(Number);
+        let total = h * 60 + m - 10;
+        if (total < 0) total += 24 * 60;
+        const ah = Math.floor(total / 60);
+        const am = total % 60;
+        return {
+          hour: ah,
+          minute: am,
+          formatted: `${String(ah).padStart(2, '0')}:${String(am).padStart(2, '0')}`
+        };
+      }
+
+      function buildAndroidAlarmIntent(task) {
+        const alarm = computeAlarmTime(task.startTime);
+        const msg = encodeURIComponent(task.title);
+        return `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${alarm.hour};i.android.intent.extra.alarm.MINUTES=${alarm.minute};S.android.intent.extra.alarm.MESSAGE=${msg};B.android.intent.extra.alarm.SKIP_UI=false;end`;
+      }
+
+      function downloadICS(task) {
+        const cleanDate = task.date.replace(/-/g, '');
+        const cleanStart = task.startTime.replace(':', '') + '00';
+        const cleanEnd = task.endTime.replace(':', '') + '00';
+        const uid = `rooznegar-${task.id}@local`;
+        const ics = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//Rooznegar//Daily Tasks//FA',
+          'BEGIN:VEVENT',
+          `UID:${uid}`,
+          `DTSTART:${cleanDate}T${cleanStart}`,
+          `DTEND:${cleanDate}T${cleanEnd}`,
+          `SUMMARY:${task.title}`,
+          'BEGIN:VALARM',
+          'TRIGGER:-PT10M',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${task.title}`,
+          'END:VALARM',
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ].join('\r\n');
+
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `task-${task.date}.ics`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('فایل یادآور تقویم (۱۰ دقیقه قبل) دانلود شد');
+      }
+
+      // Seed realistic sample data around today
+      const TODAY_ISO = formatISODate(new Date());
+
+      // State
+      let categories = DEFAULT_CATEGORIES.slice();
+      let tasks = [];
+      let activeTab = 'add';
+      let selectedCategoryId = 'work';
+      let checklistDate = TODAY_ISO;
+      let checklistFilterCat = 'all';
+      let boxRange = '7'; // '7' or 'all'
+      let chartRange = 7; // 7 or 14
+      let lastCreatedTask = null;
+
+      let progressChartInstance = null;
+      let categoryChartInstance = null;
+      let toastTimer = null;
+      let alarmInterval = null;
+      let audioCtx = null;
+      let alarmBeepTimer = null;
+
+      function loadState() {
+        try {
+          const savedCats = localStorage.getItem(CAT_STORAGE_KEY);
+          if (savedCats) {
+            const parsed = JSON.parse(savedCats);
+            if (Array.isArray(parsed) && parsed.length > 0) categories = parsed;
+          }
+          const savedTasks = localStorage.getItem(STORAGE_KEY);
+          if (savedTasks) {
+            const parsedT = JSON.parse(savedTasks);
+            if (Array.isArray(parsedT)) {
+              tasks = parsedT;
+              return;
+            }
+          }
+        } catch (e) {
+          // ignore storage errors in sandbox
+        }
+        tasks = [];
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+          localStorage.setItem(CAT_STORAGE_KEY, JSON.stringify(categories));
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      function getCategory(id) {
+        return categories.find(c => c.id === id) || categories[0];
+      }
+
+      // Toast
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        const txt = document.getElementById('toast-msg');
+        txt.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      // Web Audio Alarm Sound
+      function playAlarmBeep() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          [0, 0.22, 0.44].forEach(offset => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, now + offset);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + offset + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.19);
+          });
+        } catch (e) {
+          // audio blocked or unavailable
+        }
+      }
+
+      function triggerAlarmModal(title, startTime) {
+        document.getElementById('alarm-modal-title').textContent = title;
+        document.getElementById('alarm-modal-time').textContent = `شروع تسک ساعت ${toFaDigits(startTime)} (۱۰ دقیقه دیگر)`;
+        document.getElementById('alarm-modal').classList.remove('hidden');
+        playAlarmBeep();
+        if (alarmBeepTimer) clearInterval(alarmBeepTimer);
+        alarmBeepTimer = setInterval(playAlarmBeep, 2400);
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification('یادآور تسک (۱۰ دقیقه قبل)', {
+              body: `${title} — شروع ساعت ${startTime}`
+            });
+          } catch (e) {}
+        }
+      }
+
+      function dismissAlarmModal() {
+        document.getElementById('alarm-modal').classList.add('hidden');
+        if (alarmBeepTimer) {
+          clearInterval(alarmBeepTimer);
+          alarmBeepTimer = null;
+        }
+      }
+
+      // Background check every 15s for 10-minute-before alarms
+      function checkScheduledAlarms() {
+        const now = new Date();
+        const todayStr = formatISODate(now);
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+
+        let changed = false;
+        tasks.forEach(t => {
+          if (t.alarmEnabled && !t.completed && !t.alarmTriggered && t.date === todayStr) {
+            const alarm = computeAlarmTime(t.startTime);
+            const alarmMins = alarm.hour * 60 + alarm.minute;
+            if (nowMins === alarmMins) {
+              t.alarmTriggered = true;
+              changed = true;
+              triggerAlarmModal(t.title, t.startTime);
+            }
+          }
+        });
+        if (changed) saveState();
+      }
+
+      // Metrics & Streak
+      function getDayStats(iso) {
+        const dayTasks = tasks.filter(t => t.date === iso);
+        const total = dayTasks.length;
+        const done = dayTasks.filter(t => t.completed).length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+        return { total, done, pct, dayTasks };
+      }
+
+      function calculateStreaks() {
+        // A day counts toward streak if at least 1 task exists and >= 50% completed (or >=1 completed)
+        const isDayActive = (iso) => {
+          const st = getDayStats(iso);
+          return st.total > 0 && st.done > 0;
+        };
+
+        let currentStreak = 0;
+        let checkDate = TODAY_ISO;
+        if (!isDayActive(checkDate)) {
+          checkDate = addDays(TODAY_ISO, -1);
+        }
+        while (isDayActive(checkDate)) {
+          currentStreak++;
+          checkDate = addDays(checkDate, -1);
+          if (currentStreak > 365) break;
+        }
+
+        // Best streak across all dates present + last 60 days
+        let bestStreak = currentStreak;
+        let running = 0;
+        for (let i = 60; i >= 0; i--) {
+          const d = addDays(TODAY_ISO, -i);
+          if (isDayActive(d)) {
+            running++;
+            if (running > bestStreak) bestStreak = running;
+          } else {
+            running = 0;
+          }
+        }
+        return { currentStreak, bestStreak };
+      }
+
+      let clockInterval = null;
+
+      function updateLiveClock() {
+        const now = new Date();
+        const h = now.getHours();
+        const m = now.getMinutes();
+        const s = now.getSeconds();
+        const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        const clockEl = document.getElementById('live-clock-time');
+        if (clockEl) clockEl.textContent = toFaDigits(timeStr);
+
+        // Greeting based on hour
+        const greetEl = document.getElementById('header-greeting');
+        if (greetEl) {
+          if (h >= 5 && h < 12) greetEl.textContent = 'صبح بخیر! پرانرژی شروع کن';
+          else if (h >= 12 && h < 17) greetEl.textContent = 'ظهر بخیر! ادامه بده';
+          else if (h >= 17 && h < 21) greetEl.textContent = 'عصر بخیر! جمع‌بندی کارها';
+          else greetEl.textContent = 'شب بخیر! برنامه‌ریزی برای فردا';
+        }
+
+        // Animate 64x64 analog SVG hands and seconds ring
+        const secRing = document.getElementById('clock-sec-ring');
+        if (secRing) {
+          const circumference = 2 * Math.PI * 29;
+          secRing.style.strokeDashoffset = circumference - (s / 60) * circumference;
+        }
+        const hourHand = document.getElementById('clock-hand-hour');
+        const minHand = document.getElementById('clock-hand-min');
+        const secHand = document.getElementById('clock-hand-sec');
+        if (hourHand && minHand && secHand) {
+          const hourDeg = ((h % 12) + m / 60) * 30;
+          const minDeg = (m + s / 60) * 6;
+          const secDeg = s * 6;
+          hourHand.setAttribute('transform', `rotate(${hourDeg} 32 32)`);
+          minHand.setAttribute('transform', `rotate(${minDeg} 32 32)`);
+          secHand.setAttribute('transform', `rotate(${secDeg} 32 32)`);
+        }
+      }
+
+      function celebrateCompletion(isFullDay) {
+        try {
+          if (typeof confetti === 'function') {
+            confetti({
+              particleCount: isFullDay ? 70 : 28,
+              spread: isFullDay ? 75 : 50,
+              origin: { y: 0.65 },
+              colors: ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6']
+            });
+          }
+        } catch (e) {}
+      }
+
+      // Render Header
+      function renderHeader() {
+        document.getElementById('header-date-fa').textContent = formatShamsiFull(TODAY_ISO);
+        const todaySt = getDayStats(TODAY_ISO);
+        const streaks = calculateStreaks();
+        document.getElementById('header-today-pct').textContent = `${toFaDigits(todaySt.pct)}٪`;
+        document.getElementById('header-today-count').textContent = `${toFaDigits(todaySt.done)} از ${toFaDigits(todaySt.total)} تسک`;
+        document.getElementById('header-streak').textContent = `${toFaDigits(streaks.currentStreak)} روز`;
+
+        const ring = document.getElementById('header-progress-ring');
+        if (ring) {
+          const c = 2 * Math.PI * 18;
+          ring.style.strokeDashoffset = c - (todaySt.pct / 100) * c;
+        }
+      }
+
+      // Render Tab 1 Categories & Previews
+      function renderCategoryChips() {
+        const container = document.getElementById('category-chips');
+        container.innerHTML = '';
+        categories.forEach(cat => {
+          const isSelected = cat.id === selectedCategoryId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 border ${
+            isSelected
+              ? 'ring-2 ring-offset-1 shadow-sm'
+              : 'opacity-80 hover:opacity-100'
+          }`;
+          btn.style.backgroundColor = isSelected ? cat.color : cat.bg;
+          btn.style.color = isSelected ? '#ffffff' : cat.text;
+          btn.style.borderColor = isSelected ? cat.color : 'transparent';
+          btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${isSelected ? '#fff' : cat.color}"></span>${cat.name}`;
+          btn.addEventListener('click', () => {
+            selectedCategoryId = cat.id;
+            renderCategoryChips();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function updateFormPreviews() {
+        const dateVal = document.getElementById('task-date').value || TODAY_ISO;
+        const shamsiStr = formatShamsiFull(dateVal);
+        document.getElementById('task-date-preview').textContent = shamsiStr;
+        const dateBtnTxt = document.getElementById('task-date-btn-text');
+        if (dateBtnTxt) dateBtnTxt.textContent = shamsiStr;
+
+        const startVal = document.getElementById('task-start').value || '10:00';
+        const endVal = document.getElementById('task-end').value || '11:00';
+        const startDisp = document.getElementById('task-start-display');
+        const endDisp = document.getElementById('task-end-display');
+        if (startDisp) startDisp.textContent = toFaDigits(startVal);
+        if (endDisp) endDisp.textContent = toFaDigits(endVal);
+
+        const alarm = computeAlarmTime(startVal);
+        const toggleOn = document.getElementById('task-alarm-toggle').checked;
+        const previewEl = document.getElementById('alarm-preview-text');
+        if (toggleOn) {
+          previewEl.textContent = `هشدار برای ساعت ${toFaDigits(alarm.formatted)} (۱۰ دقیقه قبل از شروع) کوک می‌شود`;
+        } else {
+          previewEl.textContent = 'یادآور خودکار برای این تسک غیرفعال است';
+        }
+      }
+
+      // Render Tab 2 Checklist
+      function renderChecklist() {
+        document.getElementById('checklist-date-title').textContent = formatShamsiFull(checklistDate);
+
+        // Day strip (3 days before to 3 days after checklistDate)
+        const strip = document.getElementById('day-strip');
+        strip.innerHTML = '';
+        for (let offset = -3; offset <= 3; offset++) {
+          const d = addDays(checklistDate, offset);
+          const st = getDayStats(d);
+          const isSelected = d === checklistDate;
+          const isToday = d === TODAY_ISO;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex flex-col items-center py-2 px-1 rounded-2xl transition border ${
+            isSelected
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+              : isToday
+                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                : 'bg-slate-50 text-slate-600 border-transparent hover:bg-slate-100'
+          }`;
+          btn.innerHTML = `
+            <span class="text-[10px] opacity-80 truncate max-w-full">${formatShamsiWeekdayShort(d).slice(0, 4)}</span>
+            <span class="text-xs font-bold mt-0.5">${formatShamsiDayNum(d)}</span>
+            <span class="w-1.5 h-1.5 rounded-full mt-1 ${
+              st.total === 0
+                ? 'bg-transparent'
+                : st.pct === 100
+                  ? (isSelected ? 'bg-emerald-300' : 'bg-emerald-500')
+                  : (isSelected ? 'bg-amber-300' : 'bg-indigo-400')
+            }"></span>
+          `;
+          btn.addEventListener('click', () => {
+            checklistDate = d;
+            renderChecklist();
+          });
+          strip.appendChild(btn);
+        }
+
+        // Progress bar
+        const st = getDayStats(checklistDate);
+        document.getElementById('checklist-progress-label').textContent = `${toFaDigits(st.pct)}٪ (${toFaDigits(st.done)} از ${toFaDigits(st.total)})`;
+        document.getElementById('checklist-progress-bar').style.width = `${st.pct}%`;
+
+        // Category Filter Pills
+        const filterBox = document.getElementById('checklist-cat-filters');
+        filterBox.innerHTML = '';
+        const allPill = document.createElement('button');
+        allPill.type = 'button';
+        allPill.className = `shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+          checklistFilterCat === 'all' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200'
+        }`;
+        allPill.textContent = 'همه دسته‌ها';
+        allPill.addEventListener('click', () => {
+          checklistFilterCat = 'all';
+          renderChecklist();
+        });
+        filterBox.appendChild(allPill);
+
+        categories.forEach(cat => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          const active = checklistFilterCat === cat.id;
+          pill.className = `shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition border`;
+          pill.style.backgroundColor = active ? cat.color : '#ffffff';
+          pill.style.color = active ? '#ffffff' : cat.text;
+          pill.style.borderColor = active ? cat.color : '#e2e8f0';
+          pill.textContent = cat.name;
+          pill.addEventListener('click', () => {
+            checklistFilterCat = cat.id;
+            renderChecklist();
+          });
+          filterBox.appendChild(pill);
+        });
+
+        // Items
+        const listEl = document.getElementById('checklist-items');
+        listEl.innerHTML = '';
+
+        let dayTasks = st.dayTasks
+          .filter(t => checklistFilterCat === 'all' || t.categoryId === checklistFilterCat)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+        if (dayTasks.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-200">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mb-3 float-slow shadow-inner">
+                <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-bold text-slate-700">تسکی برای این روز ثبت نشده</p>
+              <p class="text-xs text-slate-400 mt-1">از تب «ثبت تسک» کار جدید اضافه کنید.</p>
+              <button type="button" id="btn-empty-add" class="mt-3 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition">
+                + افزودن تسک برای این روز
+              </button>
+            </div>
+          `;
+          const emptyBtn = document.getElementById('btn-empty-add');
+          if (emptyBtn) {
+            emptyBtn.addEventListener('click', () => {
+              document.getElementById('task-date').value = checklistDate;
+              updateFormPreviews();
+              switchTab('add');
+            });
+          }
+          lucide.createIcons();
+          return;
+        }
+
+        dayTasks.forEach(task => {
+          const cat = getCategory(task.categoryId);
+          const alarm = computeAlarmTime(task.startTime);
+
+          const card = document.createElement('div');
+          card.className = `card-enter bg-white rounded-2xl p-3.5 shadow-sm hover:shadow-md border transition flex items-start gap-3 ${
+            task.completed ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-100'
+          }`;
+          card.style.animationDelay = `${Math.min(dayTasks.indexOf(task) * 45, 300)}ms`;
+
+          card.innerHTML = `
+            <button type="button" data-action="toggle" data-id="${task.id}"
+              class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
+                task.completed
+                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                  : 'border-slate-300 bg-white hover:border-indigo-500'
+              }">
+              ${task.completed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm font-bold leading-snug ${task.completed ? 'line-through text-slate-400' : 'text-slate-800'}">
+                  ${escapeHtml(task.title)}
+                </h3>
+                <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-lg" style="background:${cat.bg};color:${cat.text}">
+                  ${escapeHtml(cat.name)}
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-slate-500">
+                <span class="flex items-center gap-1">
+                  <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                  ${toFaDigits(task.startTime)} تا ${toFaDigits(task.endTime)}
+                </span>
+                ${task.alarmEnabled ? `
+                  <span class="flex items-center gap-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md font-medium">
+                    <i data-lucide="alarm-clock" class="w-3 h-3"></i>
+                    هشدار ${toFaDigits(alarm.formatted)}
+                  </span>
+                ` : ''}
+              </div>
+              <div class="flex items-center gap-2 mt-2.5 pt-2 border-t border-slate-100/80">
+                ${task.alarmEnabled ? `
+                  <a href="${buildAndroidAlarmIntent(task)}" class="text-[11px] text-amber-700 hover:underline font-semibold flex items-center gap-1">
+                    <i data-lucide="bell" class="w-3 h-3"></i>
+                    کوک در ساعت
+                  </a>
+                  <button type="button" data-action="ics" data-id="${task.id}" class="text-[11px] text-indigo-600 hover:underline font-semibold flex items-center gap-1">
+                    <i data-lucide="calendar-plus" class="w-3 h-3"></i>
+                    فایل تقویم
+                  </button>
+                ` : ''}
+                <button type="button" data-action="delete" data-id="${task.id}" class="mr-auto text-[11px] text-rose-500 hover:text-rose-700 font-semibold flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  حذف
+                </button>
+              </div>
+            </div>
+          `;
+          listEl.appendChild(card);
+        });
+
+        lucide.createIcons();
+      }
+
+      // Render Tab 3 Daily Boxes
+      function renderDailyBoxes() {
+        const container = document.getElementById('daily-boxes-grid');
+        container.innerHTML = '';
+
+        let dates = [];
+        if (boxRange === '7') {
+          for (let i = 1; i >= -5; i--) {
+            dates.push(addDays(TODAY_ISO, i));
+          }
+        } else {
+          const set = new Set(tasks.map(t => t.date));
+          set.add(TODAY_ISO);
+          dates = Array.from(set).sort((a, b) => b.localeCompare(a));
+        }
+
+        dates.forEach(iso => {
+          const st = getDayStats(iso);
+          const isToday = iso === TODAY_ISO;
+
+          let badgeColor = 'bg-slate-100 text-slate-500';
+          let barColor = 'bg-slate-300';
+          if (st.total > 0) {
+            if (st.pct === 100) {
+              badgeColor = 'bg-emerald-100 text-emerald-700';
+              barColor = 'bg-emerald-500';
+            } else if (st.pct >= 50) {
+              badgeColor = 'bg-indigo-100 text-indigo-700';
+              barColor = 'bg-indigo-500';
+            } else {
+              badgeColor = 'bg-amber-100 text-amber-800';
+              barColor = 'bg-amber-500';
+            }
+          }
+
+          const box = document.createElement('div');
+          box.className = `bg-white rounded-3xl p-4 shadow-sm border transition ${
+            isToday ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-100'
+          }`;
+
+          const sortedTasks = st.dayTasks.slice().sort((a, b) => a.startTime.localeCompare(b.startTime));
+          const tasksHtml = sortedTasks.length === 0
+            ? `<p class="text-xs text-slate-400 py-2 text-center">کاری برای این روز ثبت نشده است</p>`
+            : sortedTasks.map(t => {
+                const cat = getCategory(t.categoryId);
+                return `
+                  <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-50 last:border-0">
+                    <button type="button" data-box-toggle="${t.id}" class="flex items-center gap-2 text-right min-w-0 flex-1">
+                      <span class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 ${
+                        t.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'
+                      }">
+                        ${t.completed ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                      </span>
+                      <span class="text-xs truncate ${t.completed ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${escapeHtml(t.title)}</span>
+                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="text-[10px] px-1.5 py-0.5 rounded-md font-semibold" style="background:${cat.bg};color:${cat.text}">${escapeHtml(cat.name)}</span>
+                      <span class="text-[10px] text-slate-400">${toFaDigits(t.startTime)}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+
+          box.innerHTML = `
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <button type="button" data-open-day="${iso}" class="text-right group">
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-bold text-slate-800 group-hover:text-indigo-600 transition">${formatShamsiFull(iso)}</h3>
+                  ${isToday ? '<span class="text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded-full font-bold">امروز</span>' : ''}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${toFaDigits(st.done)} از ${toFaDigits(st.total)} کار تکمیل شده</p>
+              </button>
+              <div class="text-left shrink-0">
+                <span class="inline-block text-xs font-extrabold px-2.5 py-1 rounded-xl ${badgeColor}">
+                  ${toFaDigits(st.pct)}٪ تکمیل
+                </span>
+              </div>
+            </div>
+
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-3">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${st.pct}%"></div>
+            </div>
+
+            <div class="bg-slate-50/70 rounded-2xl px-3 py-1.5">
+              ${tasksHtml}
+            </div>
+          `;
+
+          container.appendChild(box);
+        });
+
+        lucide.createIcons();
+      }
+
+      // Render Tab 4 Stats & Charts
+      function renderStats() {
+        const streaks = calculateStreaks();
+        document.getElementById('stat-current-streak').textContent = `${toFaDigits(streaks.currentStreak)} روز`;
+        document.getElementById('stat-best-streak').textContent = `${toFaDigits(streaks.bestStreak)} روز`;
+
+        const totalTasks = tasks.length;
+        const totalDone = tasks.filter(t => t.completed).length;
+        document.getElementById('stat-total-done').textContent = toFaDigits(totalDone);
+        document.getElementById('stat-total-sub').textContent = `از کل ${toFaDigits(totalTasks)} تسک ثبت‌شده`;
+
+        // Prepare daily series for chartRange
+        const labels = [];
+        const pctData = [];
+        let sumPct = 0;
+        let daysWithTasks = 0;
+
+        for (let i = chartRange - 1; i >= 0; i--) {
+          const d = addDays(TODAY_ISO, -i);
+          const st = getDayStats(d);
+          labels.push(formatShamsiShort(d));
+          pctData.push(st.pct);
+          if (st.total > 0) {
+            sumPct += st.pct;
+            daysWithTasks++;
+          }
+        }
+
+        const avgRate = daysWithTasks === 0 ? 0 : Math.round(sumPct / daysWithTasks);
+        document.getElementById('stat-avg-rate').textContent = `${toFaDigits(avgRate)}٪`;
+
+        // Chart 1: Daily Progress
+        const ctx1 = document.getElementById('progressChart').getContext('2d');
+        if (progressChartInstance) progressChartInstance.destroy();
+        progressChartInstance = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'درصد تکمیل',
+              data: pctData,
+              backgroundColor: pctData.map(v => v === 100 ? '#10b981' : v >= 50 ? '#6366f1' : '#f59e0b'),
+              borderRadius: 8,
+              maxBarThickness: 28,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                rtl: true,
+                bodyFont: { family: 'Vazirmatn' },
+                titleFont: { family: 'Vazirmatn' },
+                callbacks: {
+                  label: (ctx) => `تکمیل شده: ${toFaDigits(ctx.parsed.y)}٪`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                max: 100,
+                ticks: {
+                  font: { family: 'Vazirmatn', size: 10 },
+                  callback: (val) => `${toFaDigits(val)}٪`
+                },
+                grid: { color: '#f1f5f9' }
+              },
+              x: {
+                ticks: { font: { family: 'Vazirmatn', size: 10 } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+
+        // 28-Day Consistency Heatmap
+        const heatmapEl = document.getElementById('heatmap-grid');
+        heatmapEl.innerHTML = '';
+        for (let i = 27; i >= 0; i--) {
+          const d = addDays(TODAY_ISO, -i);
+          const st = getDayStats(d);
+          let bgClass = 'bg-slate-100 text-slate-400';
+          if (st.total > 0) {
+            if (st.pct === 100) bgClass = 'bg-emerald-600 text-white';
+            else if (st.pct >= 60) bgClass = 'bg-emerald-400 text-white';
+            else if (st.pct > 0) bgClass = 'bg-emerald-200 text-emerald-900';
+            else bgClass = 'bg-amber-100 text-amber-800';
+          }
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.title = `${formatShamsiShort(d)}: ${toFaDigits(st.pct)}٪`;
+          cell.className = `aspect-square rounded-lg text-[10px] font-bold flex items-center justify-center transition hover:scale-105 ${bgClass} ${
+            d === TODAY_ISO ? 'ring-2 ring-indigo-500 ring-offset-1' : ''
+          }`;
+          cell.textContent = formatShamsiDayNum(d);
+          cell.addEventListener('click', () => {
+            checklistDate = d;
+            switchTab('checklist');
+          });
+          heatmapEl.appendChild(cell);
+        }
+
+        // Chart 2: Category Doughnut
+        const catCounts = categories.map(cat => ({
+          name: cat.name,
+          color: cat.color,
+          count: tasks.filter(t => t.categoryId === cat.id).length
+        })).filter(c => c.count > 0);
+
+        const ctx2 = document.getElementById('categoryChart').getContext('2d');
+        if (categoryChartInstance) categoryChartInstance.destroy();
+        categoryChartInstance = new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: catCounts.length ? catCounts.map(c => c.name) : ['بدون تسک'],
+            datasets: [{
+              data: catCounts.length ? catCounts.map(c => c.count) : [1],
+              backgroundColor: catCounts.length ? catCounts.map(c => c.color) : ['#e2e8f0'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                rtl: true,
+                labels: {
+                  font: { family: 'Vazirmatn', size: 11 },
+                  usePointStyle: true,
+                  padding: 12
+                }
+              },
+              tooltip: {
+                rtl: true,
+                bodyFont: { family: 'Vazirmatn' },
+                callbacks: {
+                  label: (ctx) => `${ctx.label}: ${toFaDigits(ctx.parsed)} تسک`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderCategoryChips();
+        if (activeTab === 'checklist') renderChecklist();
+        if (activeTab === 'boxes') renderDailyBoxes();
+        if (activeTab === 'stats') renderStats();
+      }
+
+      function switchTab(tabName) {
+        activeTab = tabName;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        const target = document.getElementById(`panel-${tabName}`);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isMe = btn.getAttribute('data-tab') === tabName;
+          btn.className = isMe
+            ? 'nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-indigo-600 bg-indigo-50 transition font-bold'
+            : 'nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl text-slate-500 hover:text-slate-800 transition font-semibold';
+        });
+
+        renderAll();
+      }
+
+      // Event Listeners
+      function bindEvents() {
+        // Theme Toggle (Light / Dark)
+        const themeBtn = document.getElementById('btn-theme-toggle');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', () => {
+            const isDark = document.body.classList.toggle('dark-mode');
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+              icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+              lucide.createIcons();
+            }
+            try { localStorage.setItem('rooznegar_theme_v1', isDark ? 'dark' : 'light'); } catch (e) {}
+          });
+        }
+        try {
+          if (localStorage.getItem('rooznegar_theme_v1') === 'dark') {
+            document.body.classList.add('dark-mode');
+            const icon = document.getElementById('theme-icon');
+            if (icon) icon.setAttribute('data-lucide', 'sun');
+          }
+        } catch (e) {}
+
+        // Bottom Nav
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        // Date/Time live previews & Custom Animated Persian Pickers
+        document.getElementById('task-alarm-toggle').addEventListener('change', updateFormPreviews);
+
+        // --- Custom Animated Persian Clock Time Picker ---
+        let tpTarget = 'start'; // 'start' or 'end'
+        let tpMode = 'hour'; // 'hour' or 'min'
+        let tpHour = 10;
+        let tpMin = 0;
+
+        function renderTimePicker() {
+          const isPM = tpHour >= 12;
+          document.getElementById('tp-mode-hour').textContent = toFaDigits(String(tpHour).padStart(2, '0'));
+          document.getElementById('tp-mode-min').textContent = toFaDigits(String(tpMin).padStart(2, '0'));
+
+          document.getElementById('tp-mode-hour').className = tpMode === 'hour'
+            ? 'px-3 py-1.5 rounded-2xl bg-white text-indigo-700 shadow-sm transition'
+            : 'px-3 py-1.5 rounded-2xl bg-white/15 text-white hover:bg-white/25 transition';
+          document.getElementById('tp-mode-min').className = tpMode === 'min'
+            ? 'px-3 py-1.5 rounded-2xl bg-white text-indigo-700 shadow-sm transition'
+            : 'px-3 py-1.5 rounded-2xl bg-white/15 text-white hover:bg-white/25 transition';
+
+          document.getElementById('tp-period-am').className = !isPM
+            ? 'px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition'
+            : 'px-3 py-1 rounded-lg text-indigo-100 hover:text-white transition';
+          document.getElementById('tp-period-pm').className = isPM
+            ? 'px-3 py-1 rounded-lg bg-white text-indigo-700 shadow-sm transition'
+            : 'px-3 py-1 rounded-lg text-indigo-100 hover:text-white transition';
+
+          const hand = document.getElementById('tp-hand');
+          const numsEl = document.getElementById('tp-numbers');
+          numsEl.innerHTML = '';
+
+          const radius = 84;
+          const center = 112;
+
+          if (tpMode === 'hour') {
+            const h12 = tpHour % 12;
+            hand.style.transform = `rotate(${h12 * 30}deg)`;
+            for (let i = 0; i < 12; i++) {
+              const val = isPM ? (i === 0 ? 12 : i + 12) : i;
+              const angle = (i * 30 - 90) * (Math.PI / 180);
+              const x = center + radius * Math.cos(angle);
+              const y = center + radius * Math.sin(angle);
+              const active = val === tpHour;
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.style.left = `${x - 18}px`;
+              btn.style.top = `${y - 18}px`;
+              btn.className = `absolute w-9 h-9 rounded-full text-xs font-extrabold flex items-center justify-center transition ${
+                active
+                  ? 'bg-indigo-600 text-white shadow-md scale-110'
+                  : 'text-slate-700 hover:bg-indigo-100'
+              }`;
+              btn.textContent = toFaDigits(String(val).padStart(2, '0'));
+              btn.addEventListener('click', () => {
+                tpHour = val;
+                tpMode = 'min';
+                renderTimePicker();
+              });
+              numsEl.appendChild(btn);
+            }
+          } else {
+            hand.style.transform = `rotate(${tpMin * 6}deg)`;
+            for (let i = 0; i < 12; i++) {
+              const val = i * 5;
+              const angle = (i * 30 - 90) * (Math.PI / 180);
+              const x = center + radius * Math.cos(angle);
+              const y = center + radius * Math.sin(angle);
+              const active = val === tpMin;
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.style.left = `${x - 18}px`;
+              btn.style.top = `${y - 18}px`;
+              btn.className = `absolute w-9 h-9 rounded-full text-xs font-extrabold flex items-center justify-center transition ${
+                active
+                  ? 'bg-violet-600 text-white shadow-md scale-110'
+                  : 'text-slate-700 hover:bg-indigo-100'
+              }`;
+              btn.textContent = toFaDigits(String(val).padStart(2, '0'));
+              btn.addEventListener('click', () => {
+                tpMin = val;
+                renderTimePicker();
+              });
+              numsEl.appendChild(btn);
+            }
+          }
+        }
+
+        function openTimePicker(target) {
+          tpTarget = target;
+          tpMode = 'hour';
+          const current = document.getElementById(target === 'start' ? 'task-start' : 'task-end').value || '10:00';
+          const [h, m] = current.split(':').map(Number);
+          tpHour = isNaN(h) ? 10 : h;
+          tpMin = isNaN(m) ? 0 : m;
+          document.getElementById('tp-title').textContent = target === 'start' ? 'انتخاب زمان شروع' : 'انتخاب زمان پایان';
+          renderTimePicker();
+          document.getElementById('time-picker-modal').classList.remove('hidden');
+        }
+
+        document.getElementById('btn-open-start-time').addEventListener('click', () => openTimePicker('start'));
+        document.getElementById('btn-open-end-time').addEventListener('click', () => openTimePicker('end'));
+        document.getElementById('tp-mode-hour').addEventListener('click', () => { tpMode = 'hour'; renderTimePicker(); });
+        document.getElementById('tp-mode-min').addEventListener('click', () => { tpMode = 'min'; renderTimePicker(); });
+        document.getElementById('tp-period-am').addEventListener('click', () => {
+          if (tpHour >= 12) tpHour -= 12;
+          renderTimePicker();
+        });
+        document.getElementById('tp-period-pm').addEventListener('click', () => {
+          if (tpHour < 12) tpHour += 12;
+          renderTimePicker();
+        });
+        document.getElementById('tp-min-plus').addEventListener('click', () => {
+          tpMin = (tpMin + 1) % 60;
+          tpMode = 'min';
+          renderTimePicker();
+        });
+        document.getElementById('tp-min-minus').addEventListener('click', () => {
+          tpMin = (tpMin + 59) % 60;
+          tpMode = 'min';
+          renderTimePicker();
+        });
+        document.getElementById('tp-btn-now').addEventListener('click', () => {
+          const n = new Date();
+          tpHour = n.getHours();
+          tpMin = n.getMinutes();
+          renderTimePicker();
+        });
+        document.getElementById('tp-cancel').addEventListener('click', () => {
+          document.getElementById('time-picker-modal').classList.add('hidden');
+        });
+        document.getElementById('tp-confirm').addEventListener('click', () => {
+          const val = `${String(tpHour).padStart(2, '0')}:${String(tpMin).padStart(2, '0')}`;
+          document.getElementById(tpTarget === 'start' ? 'task-start' : 'task-end').value = val;
+          // Auto-bump end time by +1 hour if start >= end
+          if (tpTarget === 'start') {
+            const endEl = document.getElementById('task-end');
+            if (endEl.value <= val) {
+              const nextH = Math.min(23, tpHour + 1);
+              endEl.value = `${String(nextH).padStart(2, '0')}:${String(tpMin).padStart(2, '0')}`;
+            }
+          }
+          updateFormPreviews();
+          document.getElementById('time-picker-modal').classList.add('hidden');
+        });
+
+        // --- Custom Persian Shamsi Date Picker ---
+        let dpAnchorDate = parseISODate(document.getElementById('task-date').value || TODAY_ISO);
+
+        function getShamsiParts(dt) {
+          const parts = new Intl.DateTimeFormat('en-US-u-ca-persian', {
+            year: 'numeric', month: 'numeric', day: 'numeric'
+          }).formatToParts(dt);
+          return {
+            year: Number(parts.find(p => p.type === 'year').value),
+            month: Number(parts.find(p => p.type === 'month').value),
+            day: Number(parts.find(p => p.type === 'day').value)
+          };
+        }
+
+        function renderDatePicker() {
+          const monthLabel = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+            month: 'long', year: 'numeric'
+          }).format(dpAnchorDate);
+          document.getElementById('dp-month-title').textContent = monthLabel;
+
+          // Find 1st day of this Shamsi month
+          const anchorParts = getShamsiParts(dpAnchorDate);
+          let cursor = new Date(dpAnchorDate.getFullYear(), dpAnchorDate.getMonth(), dpAnchorDate.getDate());
+          cursor.setDate(cursor.getDate() - (anchorParts.day - 1));
+
+          // Saturday = 0 in Iranian week (JS getDay(): Sat=6, Sun=0..Fri=5)
+          const firstWeekday = (cursor.getDay() + 1) % 7;
+          const grid = document.getElementById('dp-days-grid');
+          grid.innerHTML = '';
+
+          for (let pad = 0; pad < firstWeekday; pad++) {
+            const empty = document.createElement('div');
+            grid.appendChild(empty);
+          }
+
+          const selectedISO = document.getElementById('task-date').value || TODAY_ISO;
+          const targetMonth = anchorParts.month;
+          for (let d = 0; d < 32; d++) {
+            const cur = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + d);
+            const p = getShamsiParts(cur);
+            if (p.month !== targetMonth) break;
+            const iso = formatISODate(cur);
+            const isSel = iso === selectedISO;
+            const isTod = iso === TODAY_ISO;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `h-9 rounded-xl text-xs font-bold flex items-center justify-center transition ${
+              isSel
+                ? 'bg-indigo-600 text-white shadow-md scale-105'
+                : isTod
+                  ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                  : 'text-slate-700 hover:bg-slate-100'
+            }`;
+            btn.textContent = toFaDigits(p.day);
+            btn.addEventListener('click', () => {
+              document.getElementById('task-date').value = iso;
+              updateFormPreviews();
+              document.getElementById('date-picker-modal').classList.add('hidden');
+            });
+            grid.appendChild(btn);
+          }
+        }
+
+        document.getElementById('btn-open-date-picker').addEventListener('click', () => {
+          dpAnchorDate = parseISODate(document.getElementById('task-date').value || TODAY_ISO);
+          renderDatePicker();
+          document.getElementById('date-picker-modal').classList.remove('hidden');
+          lucide.createIcons();
+        });
+        document.getElementById('dp-prev-month').addEventListener('click', () => {
+          dpAnchorDate.setDate(dpAnchorDate.getDate() - 30);
+          renderDatePicker();
+        });
+        document.getElementById('dp-next-month').addEventListener('click', () => {
+          dpAnchorDate.setDate(dpAnchorDate.getDate() + 30);
+          renderDatePicker();
+        });
+        document.getElementById('dp-today').addEventListener('click', () => {
+          document.getElementById('task-date').value = TODAY_ISO;
+          updateFormPreviews();
+          document.getElementById('date-picker-modal').classList.add('hidden');
+        });
+        document.getElementById('dp-cancel').addEventListener('click', () => {
+          document.getElementById('date-picker-modal').classList.add('hidden');
+        });
+
+        // Custom Category Toggle & Add
+        document.getElementById('btn-toggle-custom-cat').addEventListener('click', () => {
+          document.getElementById('custom-cat-box').classList.toggle('hidden');
+          document.getElementById('custom-cat-input').focus();
+        });
+
+        document.getElementById('btn-add-custom-cat').addEventListener('click', () => {
+          const input = document.getElementById('custom-cat-input');
+          const name = input.value.trim();
+          if (!name) return;
+          const palette = EXTRA_PALETTE[categories.length % EXTRA_PALETTE.length];
+          const newCat = {
+            id: 'cat_' + Date.now(),
+            name: name,
+            color: palette.color,
+            bg: palette.bg,
+            text: palette.text
+          };
+          categories.push(newCat);
+          selectedCategoryId = newCat.id;
+          input.value = '';
+          document.getElementById('custom-cat-box').classList.add('hidden');
+          saveState();
+          renderCategoryChips();
+          showToast(`دسته‌بندی «${name}» اضافه شد`);
+        });
+
+        // Form Submit
+        document.getElementById('task-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('task-title').value.trim();
+          const date = document.getElementById('task-date').value;
+          const startTime = document.getElementById('task-start').value;
+          const endTime = document.getElementById('task-end').value;
+          const alarmEnabled = document.getElementById('task-alarm-toggle').checked;
+          const timeErr = document.getElementById('time-error');
+
+          if (!title || !date || !startTime || !endTime) return;
+          if (endTime <= startTime) {
+            timeErr.textContent = 'زمان پایان باید بعد از زمان شروع باشد.';
+            timeErr.classList.remove('hidden');
+            return;
+          }
+          timeErr.classList.add('hidden');
+
+          const newTask = {
+            id: 'task_' + Date.now(),
+            title,
+            date,
+            startTime,
+            endTime,
+            categoryId: selectedCategoryId,
+            completed: false,
+            alarmEnabled,
+            alarmTriggered: false
+          };
+
+          tasks.push(newTask);
+          saveState();
+          lastCreatedTask = newTask;
+
+          // Request browser notification permission gently if alarm enabled
+          if (alarmEnabled && 'Notification' in window && Notification.permission === 'default') {
+            try { Notification.requestPermission(); } catch (err) {}
+          }
+
+          // Reset title only, keep date convenient
+          document.getElementById('task-title').value = '';
+          renderHeader();
+
+          if (alarmEnabled) {
+            const alarm = computeAlarmTime(startTime);
+            const card = document.getElementById('last-alarm-card');
+            document.getElementById('last-alarm-desc').textContent =
+              `«${title}» — هشدار ۱۰ دقیقه قبل برای ساعت ${toFaDigits(alarm.formatted)} آماده است.`;
+            document.getElementById('btn-android-alarm').href = buildAndroidAlarmIntent(newTask);
+            card.classList.remove('hidden');
+            showToast(`تسک ثبت شد و هشدار ساعت ${toFaDigits(alarm.formatted)} تنظیم گردید`);
+          } else {
+            document.getElementById('last-alarm-card').classList.add('hidden');
+            showToast('تسک با موفقیت ثبت شد');
+          }
+        });
+
+        document.getElementById('btn-close-alarm-card').addEventListener('click', () => {
+          document.getElementById('last-alarm-card').classList.add('hidden');
+        });
+
+        document.getElementById('btn-download-ics').addEventListener('click', () => {
+          if (lastCreatedTask) downloadICS(lastCreatedTask);
+        });
+
+        // Checklist Delegation
+        document.getElementById('checklist-items').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const id = btn.getAttribute('data-id');
+          const action = btn.getAttribute('data-action');
+          const idx = tasks.findIndex(t => t.id === id);
+          if (idx === -1) return;
+
+          if (action === 'toggle') {
+            tasks[idx].completed = !tasks[idx].completed;
+            saveState();
+            if (tasks[idx].completed) {
+              const stNow = getDayStats(tasks[idx].date);
+              celebrateCompletion(stNow.pct === 100);
+            }
+            renderHeader();
+            renderChecklist();
+          } else if (action === 'delete') {
+            tasks.splice(idx, 1);
+            saveState();
+            renderHeader();
+            renderChecklist();
+            showToast('تسک حذف شد');
+          } else if (action === 'ics') {
+            downloadICS(tasks[idx]);
+          }
+        });
+
+        // Checklist Day Nav
+        document.getElementById('btn-prev-day').addEventListener('click', () => {
+          checklistDate = addDays(checklistDate, -1);
+          renderChecklist();
+        });
+        document.getElementById('btn-next-day').addEventListener('click', () => {
+          checklistDate = addDays(checklistDate, 1);
+          renderChecklist();
+        });
+        document.getElementById('btn-goto-today').addEventListener('click', () => {
+          checklistDate = TODAY_ISO;
+          renderChecklist();
+        });
+
+        // Daily Boxes Delegation & Range
+        document.getElementById('daily-boxes-grid').addEventListener('click', (e) => {
+          const toggleBtn = e.target.closest('button[data-box-toggle]');
+          if (toggleBtn) {
+            const id = toggleBtn.getAttribute('data-box-toggle');
+            const t = tasks.find(x => x.id === id);
+            if (t) {
+              t.completed = !t.completed;
+              saveState();
+              if (t.completed) {
+                const stNow = getDayStats(t.date);
+                celebrateCompletion(stNow.pct === 100);
+              }
+              renderHeader();
+              renderDailyBoxes();
+            }
+            return;
+          }
+          const openBtn = e.target.closest('button[data-open-day]');
+          if (openBtn) {
+            checklistDate = openBtn.getAttribute('data-open-day');
+            switchTab('checklist');
+          }
+        });
+
+        document.getElementById('btn-box-range-7').addEventListener('click', () => {
+          boxRange = '7';
+          document.getElementById('btn-box-range-7').className = 'px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white transition';
+          document.getElementById('btn-box-range-all').className = 'px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
+          renderDailyBoxes();
+        });
+        document.getElementById('btn-box-range-all').addEventListener('click', () => {
+          boxRange = 'all';
+          document.getElementById('btn-box-range-all').className = 'px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white transition';
+          document.getElementById('btn-box-range-7').className = 'px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
+          renderDailyBoxes();
+        });
+
+        // Stats Range
+        document.getElementById('btn-chart-7').addEventListener('click', () => {
+          chartRange = 7;
+          document.getElementById('btn-chart-7').className = 'px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white transition';
+          document.getElementById('btn-chart-14').className = 'px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
+          renderStats();
+        });
+        document.getElementById('btn-chart-14').addEventListener('click', () => {
+          chartRange = 14;
+          document.getElementById('btn-chart-14').className = 'px-2.5 py-1 rounded-lg font-semibold bg-indigo-600 text-white transition';
+          document.getElementById('btn-chart-7').className = 'px-2.5 py-1 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
+          renderStats();
+        });
+
+        // Alarm Test & Dismiss
+        document.getElementById('btn-test-alarm').addEventListener('click', () => {
+          const nextTask = tasks.find(t => !t.completed && t.date === TODAY_ISO) || { title: 'یادآور آزمایشی تسک', startTime: document.getElementById('task-start').value || '10:00' };
+          triggerAlarmModal(nextTask.title, nextTask.startTime);
+        });
+        document.getElementById('btn-dismiss-alarm').addEventListener('click', dismissAlarmModal);
+
+        // PWA Install Modal & beforeinstallprompt
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          document.getElementById('btn-native-install-trigger').classList.remove('hidden');
+        });
+        document.getElementById('btn-install-app').addEventListener('click', () => {
+          document.getElementById('install-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-install').addEventListener('click', () => {
+          document.getElementById('install-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-ok-install').addEventListener('click', () => {
+          document.getElementById('install-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-native-install-trigger').addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          document.getElementById('btn-native-install-trigger').classList.add('hidden');
+          document.getElementById('install-modal').classList.add('hidden');
+        });
+      }
+
+      // Register service worker for offline use + installability
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      }
+
+      // Init
+      loadState();
+      document.getElementById('task-date').value = TODAY_ISO;
+      document.getElementById('task-start').value = '10:00';
+      document.getElementById('task-end').value = '11:00';
+      updateFormPreviews();
+      bindEvents();
+      renderAll();
+      lucide.createIcons();
+
+      updateLiveClock();
+      if (clockInterval) clearInterval(clockInterval);
+      clockInterval = setInterval(updateLiveClock, 1000);
+
+      if (alarmInterval) clearInterval(alarmInterval);
+      alarmInterval = setInterval(checkScheduledAlarms, 15000);
+    })();
+  </script>
+</body>
+</html>
